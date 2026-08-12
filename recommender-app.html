@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Now Showing / Now Reading — Pick Your Own</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg: #14151f;
+    --bg-vignette: #1c1e2c;
+    --paper: #fbf6ec;
+    --paper-dim: #f0e9da;
+    --ink: #1b1b2f;
+    --ink-soft: #4a4a5c;
+    --marigold: #d9a441;
+    --marigold-deep: #b9822a;
+    --teal: #3b6e71;
+    --teal-deep: #2c5254;
+    --cream-text: #f4efe6;
+    --muted: #8d8ea3;
+    --line: rgba(244,239,230,0.14);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, var(--bg-vignette), var(--bg) 65%);
+    color: var(--cream-text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 48px 20px 80px;
+  }
+
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  header{ text-align:center; margin-bottom: 44px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--marigold);
+    margin-bottom: 14px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.05;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  h1 em{ color: var(--marigold); font-style: normal; }
+  .sub{
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+
+  /* Progress */
+  .progress{
+    display:flex; justify-content:center; gap:8px; margin: 32px 0 40px;
+  }
+  .progress .dot{
+    width: 34px; height: 3px; border-radius: 2px;
+    background: var(--line);
+    transition: background 0.3s ease;
+  }
+  .progress .dot.active{ background: var(--marigold); }
+  .progress .dot.done{ background: var(--teal); }
+
+  /* Step card */
+  .step{
+    display:none;
+  }
+  .step.active{ display:block; animation: fadeUp 0.35s ease; }
+  @keyframes fadeUp{ from{opacity:0; transform: translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  .step-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    text-align:center;
+  }
+  .step-title{
+    font-family:'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    text-align:center;
+    margin: 0 0 32px;
+  }
+
+  .choice-grid{
+    display:grid;
+    gap: 12px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .choice-grid.cols-3{ grid-template-columns: repeat(3, 1fr); }
+  .choice-grid.cols-2{ grid-template-columns: repeat(2, 1fr); }
+  .choice-grid.chips{ display:flex; flex-wrap:wrap; justify-content:center; max-width: 640px; }
+
+  .choice-btn{
+    background: transparent;
+    border: 1.5px solid var(--line);
+    color: var(--cream-text);
+    padding: 18px 16px;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align:center;
+  }
+  .choice-btn:hover{ border-color: var(--marigold); background: rgba(217,164,65,0.08); }
+  .choice-btn.selected{
+    border-color: var(--marigold);
+    background: rgba(217,164,65,0.16);
+    box-shadow: inset 0 0 0 1px var(--marigold);
+  }
+
+  .chip{
+    padding: 12px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+  }
+
+  .nav-row{
+    display:flex; justify-content:center; gap: 14px; margin-top: 40px;
+  }
+  .btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 13px 28px;
+    border-radius: 999px;
+    border: none;
+    cursor:pointer;
+    transition: all 0.18s ease;
+  }
+  .btn-primary{
+    background: var(--marigold);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .btn-primary:hover{ background: #e5b357; transform: translateY(-1px); }
+  .btn-primary:disabled{ background: #4a4854; color: var(--muted); cursor: not-allowed; transform:none; }
+  .btn-ghost{
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover{ color: var(--cream-text); border-color: var(--muted); }
+
+  /* Results */
+  #results{ display:none; }
+  #results.active{ display:block; animation: fadeUp 0.4s ease; }
+
+  .results-header{ text-align:center; margin-bottom: 36px; }
+  .results-header .step-label{ margin-bottom: 8px; }
+
+  .ticket-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 22px;
+    margin-bottom: 36px;
+  }
+
+  .ticket{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,0.6);
+    display:flex;
+    flex-direction:column;
+  }
+  .ticket-top{
+    padding: 20px 20px 16px;
+    flex: 1;
+  }
+  .ticket-kind{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight:600;
+    display:inline-flex;
+    align-items:center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .ticket-kind.movie{ background: rgba(217,164,65,0.18); color: var(--marigold-deep); }
+  .ticket-kind.book{ background: rgba(59,110,113,0.16); color: var(--teal-deep); }
+
+  .ticket-title{
+    font-family:'Fraunces', serif;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0 0 4px;
+  }
+  .ticket-by{
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0 0 14px;
+    font-style: italic;
+  }
+  .ticket-blurb{
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 0 0 14px;
+  }
+  .ticket-tags{
+    display:flex; flex-wrap:wrap; gap: 6px;
+  }
+  .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--paper-dim);
+    color: var(--ink-soft);
+    border: 1px solid rgba(27,27,47,0.08);
+  }
+
+  .ticket-stub{
+    border-top: 1.5px dashed rgba(27,27,47,0.22);
+    padding: 12px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position: relative;
+  }
+  .ticket-stub::before, .ticket-stub::after{
+    content:'';
+    position:absolute;
+    top:-9px;
+    width:18px; height:18px;
+    border-radius:50%;
+    background: var(--bg);
+  }
+  .ticket-stub::before{ left:-9px; }
+  .ticket-stub::after{ right:-9px; }
+
+  .match{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .match b{ color: var(--marigold-deep); font-size: 12.5px; }
+
+  .stamp{
+    font-family:'Fraunces', serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--marigold-deep);
+    border: 1.5px solid var(--marigold-deep);
+    border-radius: 6px;
+    padding: 3px 8px;
+    transform: rotate(-4deg);
+    opacity: 0.85;
+  }
+
+  .empty-note{
+    text-align:center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 40px 20px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+  }
+
+  .results-footer{ text-align:center; }
+
+  @media (max-width: 480px){
+    .choice-grid.cols-3{ grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Pick Your Own · Movie &amp; Book Recommender</div>
+    <h1>Now Showing, <em>Now Reading</em></h1>
+    <p class="sub">Answer three quick questions and get picks matched to your taste. Anyone can run through it — everyone gets their own list.</p>
+  </header>
+
+  <div class="progress">
+    <div class="dot active" data-dot="1"></div>
+    <div class="dot" data-dot="2"></div>
+    <div class="dot" data-dot="3"></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="step active" data-step="1">
+    <div class="step-label">Step 1 of 3</div>
+    <div class="step-title">What are you looking for?</div>
+    <div class="choice-grid cols-3" id="type-choices">
+      <button class="choice-btn" data-value="movie">🎬 Movies</button>
+      <button class="choice-btn" data-value="book">📖 Books</button>
+      <button class="choice-btn" data-value="both">✨ Both</button>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-primary" id="next-1" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step" data-step="2">
+    <div class="step-label">Step 2 of 3</div>
+    <div class="step-title">Which genres do you enjoy?</div>
+    <div class="choice-grid chips" id="genre-choices">
+      <button class="choice-btn chip" data-value="scifi">Sci-Fi / Fantasy</button>
+      <button class="choice-btn chip" data-value="thriller">Thriller / Mystery</button>
+      <button class="choice-btn chip" data-value="romance">Romance / Drama</button>
+      <button class="choice-btn chip" data-value="comedy">Comedy</button>
+      <button class="choice-btn chip" data-value="horror">Horror</button>
+      <button class="choice-btn chip" data-value="nonfiction">Non-fiction / Biography</button>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="back-2">Back</button>
+      <button class="btn btn-primary" id="next-2" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step" data-step="3">
+    <div class="step-label">Step 3 of 3</div>
+    <div class="step-title">What mood are you in?</div>
+    <div class="choice-grid cols-2" id="mood-choices">
+      <button class="choice-btn" data-value="light">☀️ Light &amp; fun</button>
+      <button class="choice-btn" data-value="intense">⚡ Intense &amp; gripping</button>
+      <button class="choice-btn" data-value="thoughtful">🌙 Thought-provoking</button>
+      <button class="choice-btn" data-value="comforting">🫖 Comforting &amp; familiar</button>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="back-3">Back</button>
+      <button class="btn btn-primary" id="show-results" disabled>Get my recommendations</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-header">
+      <div class="step-label" id="results-eyebrow">Your picks</div>
+      <div class="step-title" id="results-title">Made for you</div>
+    </div>
+    <div class="ticket-grid" id="ticket-grid"></div>
+    <div class="results-footer">
+      <button class="btn btn-ghost" id="start-over">↺ Start over</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DATA = [
+  // --- MOVIES ---
+  { type:'movie', title:'Se7en', by:'David Fincher, 1995', genres:['thriller','horror'], moods:['intense'],
+    blurb:'A relentless, dread-soaked serial killer investigation with one of cinema\u2019s most talked-about endings.' },
+  { type:'movie', title:'Whiplash', by:'Damien Chazelle, 2014', genres:['romance'], moods:['intense','thoughtful'],
+    blurb:'A music student and his ruthless instructor locked in a battle of will and obsession.' },
+  { type:'movie', title:'Hereditary', by:'Ari Aster, 2018', genres:['horror'], moods:['intense'],
+    blurb:'Slow-burning family horror that builds to something genuinely unsettling.' },
+  { type:'movie', title:'Arrival', by:'Denis Villeneuve, 2016', genres:['scifi','thriller'], moods:['thoughtful','intense'],
+    blurb:'A first-contact story that\u2019s gripping through mystery and stakes, not explosions.' },
+  { type:'movie', title:'The Grand Budapest Hotel', by:'Wes Anderson, 2014', genres:['comedy'], moods:['light','comforting'],
+    blurb:'A whimsical caper through a fictional European hotel, told with meticulous, playful style.' },
+  { type:'movie', title:'Paddington 2', by:'Paul King, 2017', genres:['comedy'], moods:['light','comforting'],
+    blurb:'A kind-hearted bear gets framed for theft in the warmest comedy you\u2019ll watch this year.' },
+  { type:'movie', title:'The Notebook', by:'Nick Cassavetes, 2004', genres:['romance'], moods:['comforting'],
+    blurb:'A sweeping, old-fashioned love story spanning decades — comfort food for the heart.' },
+  { type:'movie', title:'La La Land', by:'Damien Chazelle, 2016', genres:['romance','comedy'], moods:['comforting','thoughtful'],
+    blurb:'Two dreamers in Los Angeles, torn between love and ambition, set to an unforgettable score.' },
+  { type:'movie', title:'Knives Out', by:'Rian Johnson, 2019', genres:['thriller','comedy'], moods:['light','intense'],
+    blurb:'A whip-smart whodunit with a dysfunctional family and a detective who sees through all of them.' },
+  { type:'movie', title:'Get Out', by:'Jordan Peele, 2017', genres:['horror','thriller'], moods:['intense','thoughtful'],
+    blurb:'A visit to meet the girlfriend\u2019s parents turns into something far more sinister — and pointed.' },
+  { type:'movie', title:'Interstellar', by:'Christopher Nolan, 2014', genres:['scifi'], moods:['thoughtful','intense'],
+    blurb:'A father races against time and physics itself to save humanity — and get home.' },
+  { type:'movie', title:'Free Solo', by:'Chin & Vasarhelyi, 2018', genres:['nonfiction'], moods:['intense','thoughtful'],
+    blurb:'A documentary following a climber attempting El Capitan without a rope. Nerve-shredding, true.' },
+  { type:'movie', title:'My Octopus Teacher', by:'Ehrlich & Reed, 2020', genres:['nonfiction'], moods:['comforting','thoughtful'],
+    blurb:'A quiet, moving documentary about a filmmaker\u2019s year-long bond with a wild octopus.' },
+  { type:'movie', title:'The Truman Show', by:'Peter Weir, 1998', genres:['scifi','comedy'], moods:['thoughtful'],
+    blurb:'A man slowly realizes his entire life has been a televised performance.' },
+  { type:'movie', title:'Am\u00e9lie', by:'Jean-Pierre Jeunet, 2001', genres:['romance','comedy'], moods:['light','comforting'],
+    blurb:'A shy Parisian waitress secretly orchestrates small acts of kindness around her.' },
+
+  // --- BOOKS ---
+  { type:'book', title:'Gone Girl', by:'Gillian Flynn', genres:['thriller'], moods:['intense'],
+    blurb:'A marriage unravels into something much darker, told through dueling unreliable narrators.' },
+  { type:'book', title:'The Silent Patient', by:'Alex Michaelides', genres:['thriller'], moods:['intense'],
+    blurb:'A psychotherapist becomes obsessed with a patient who hasn\u2019t spoken a word in years.' },
+  { type:'book', title:'Educated', by:'Tara Westover', genres:['nonfiction'], moods:['intense','thoughtful'],
+    blurb:'A memoir of escaping an isolated, survivalist upbringing to earn a PhD.' },
+  { type:'book', title:'The Song of Achilles', by:'Madeline Miller', genres:['romance','scifi'], moods:['intense','comforting'],
+    blurb:'A retelling of the Iliad through the eyes of Achilles\u2019 companion — tender and devastating.' },
+  { type:'book', title:'Mexican Gothic', by:'Silvia Moreno-Garcia', genres:['horror'], moods:['intense'],
+    blurb:'A young woman investigates her cousin\u2019s unsettling new marriage in a decaying countryside mansion.' },
+  { type:'book', title:'Where the Crawdads Sing', by:'Delia Owens', genres:['romance','thriller'], moods:['comforting','thoughtful'],
+    blurb:'A girl raised alone in the marsh becomes the center of a small town murder investigation.' },
+  { type:'book', title:'Sapiens', by:'Yuval Noah Harari', genres:['nonfiction'], moods:['thoughtful'],
+    blurb:'A sweeping look at how humans came to dominate the planet, from myths to money.' },
+  { type:'book', title:'Bossypants', by:'Tina Fey', genres:['comedy','nonfiction'], moods:['light'],
+    blurb:'A sharp, self-deprecating memoir from the writer and star of 30 Rock.' },
+  { type:'book', title:'The Martian', by:'Andy Weir', genres:['scifi'], moods:['light','intense'],
+    blurb:'An astronaut stranded on Mars has to science his way through survival, one problem at a time.' },
+  { type:'book', title:'Project Hail Mary', by:'Andy Weir', genres:['scifi'], moods:['intense','thoughtful'],
+    blurb:'A lone astronaut wakes with no memory on a mission that might decide humanity\u2019s fate.' },
+  { type:'book', title:'Beach Read', by:'Emily Henry', genres:['romance','comedy'], moods:['light','comforting'],
+    blurb:'Two rival writers, stuck next door to each other, swap genres for the summer.' },
+  { type:'book', title:'In Cold Blood', by:'Truman Capote', genres:['nonfiction','thriller'], moods:['intense'],
+    blurb:'The true story of a small-town Kansas murder, and the true-crime genre\u2019s founding text.' },
+  { type:'book', title:'The House in the Cerulean Sea', by:'TJ Klune', genres:['comedy','romance'], moods:['comforting','light'],
+    blurb:'A caseworker is sent to investigate a mysterious orphanage — and finds a home he didn\u2019t expect.' },
+  { type:'book', title:'Circe', by:'Madeline Miller', genres:['scifi','romance'], moods:['thoughtful','intense'],
+    blurb:'The witch of Greek myth gets her own story — exile, power, and reinvention.' },
+];
+
+const state = { type: null, genres: new Set(), mood: null };
+
+function setupSingleSelect(containerId, key, nextBtnId){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      container.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state[key] = btn.dataset.value;
+      if(nextBtnId) document.getElementById(nextBtnId).disabled = false;
+    });
+  });
+}
+
+function setupMultiSelect(containerId, nextBtnId){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const v = btn.dataset.value;
+      if(state.genres.has(v)){
+        state.genres.delete(v);
+        btn.classList.remove('selected');
+      } else {
+        state.genres.add(v);
+        btn.classList.add('selected');
+      }
+      document.getElementById(nextBtnId).disabled = state.genres.size === 0;
+    });
+  });
+}
+
+setupSingleSelect('type-choices', 'type', 'next-1');
+setupMultiSelect('genre-choices', 'next-2');
+setupSingleSelect('mood-choices', 'mood', 'show-results');
+
+function goToStep(n){
+  document.querySelectorAll('.step').forEach(s=> s.classList.toggle('active', s.dataset.step === String(n)));
+  document.querySelectorAll('.progress .dot').forEach(d=>{
+    const dn = Number(d.dataset.dot);
+    d.classList.toggle('active', dn === n);
+    d.classList.toggle('done', dn < n);
+  });
+  document.getElementById('results').classList.remove('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+document.getElementById('next-1').addEventListener('click', ()=> goToStep(2));
+document.getElementById('back-2').addEventListener('click', ()=> goToStep(1));
+document.getElementById('next-2').addEventListener('click', ()=> goToStep(3));
+document.getElementById('back-3').addEventListener('click', ()=> goToStep(2));
+
+document.getElementById('show-results').addEventListener('click', ()=>{
+  renderResults();
+  document.querySelectorAll('.step').forEach(s=> s.classList.remove('active'));
+  document.querySelectorAll('.progress .dot').forEach(d=> d.classList.add('done'));
+  document.getElementById('results').classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+document.getElementById('start-over').addEventListener('click', ()=>{
+  state.type = null; state.genres = new Set(); state.mood = null;
+  document.querySelectorAll('.choice-btn').forEach(b=> b.classList.remove('selected'));
+  document.getElementById('next-1').disabled = true;
+  document.getElementById('next-2').disabled = true;
+  document.getElementById('show-results').disabled = true;
+  goToStep(1);
+});
+
+function scoreItem(item){
+  let score = 0;
+  const genreMatches = item.genres.filter(g => state.genres.has(g)).length;
+  score += genreMatches * 2;
+  if(item.moods.includes(state.mood)) score += 3;
+  return score;
+}
+
+function renderResults(){
+  let pool = DATA.filter(item => state.type === 'both' ? true : item.type === state.type);
+  pool = pool.map(item => ({...item, score: scoreItem(item)}))
+             .filter(item => item.score > 0)
+             .sort((a,b) => b.score - a.score);
+
+  const top = pool.slice(0, 6);
+  const grid = document.getElementById('ticket-grid');
+  grid.innerHTML = '';
+
+  const genreLabels = {
+    scifi:'Sci-Fi/Fantasy', thriller:'Thriller/Mystery', romance:'Romance/Drama',
+    comedy:'Comedy', horror:'Horror', nonfiction:'Non-fiction'
+  };
+  const moodLabels = { light:'Light & fun', intense:'Intense', thoughtful:'Thought-provoking', comforting:'Comforting' };
+
+  document.getElementById('results-eyebrow').textContent =
+    `${top.length} pick${top.length===1?'':'s'} · ${[...state.genres].map(g=>genreLabels[g]).join(', ')} · ${moodLabels[state.mood]}`;
+
+  if(top.length === 0){
+    grid.innerHTML = '<div class="empty-note">No exact matches — try adding another genre for more picks.</div>';
+    return;
+  }
+
+  top.forEach(item=>{
+    const maxScore = state.genres.size * 2 + 3;
+    const pct = Math.min(100, Math.round((item.score / maxScore) * 100));
+    const el = document.createElement('div');
+    el.className = 'ticket';
+    el.innerHTML = `
+      <div class="ticket-top">
+        <span class="ticket-kind ${item.type}">${item.type === 'movie' ? '🎬 Movie' : '📖 Book'}</span>
+        <h3 class="ticket-title">${item.title}</h3>
+        <p class="ticket-by">${item.by}</p>
+        <p class="ticket-blurb">${item.blurb}</p>
+        <div class="ticket-tags">
+          ${item.genres.map(g=>`<span class="tag">${genreLabels[g]}</span>`).join('')}
+        </div>
+      </div>
+      <div class="ticket-stub">
+        <span class="match">Match <b>${pct}%</b></span>
+        <span class="stamp">Admit One</span>
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+}
+</script>
+</body>
+</html>
