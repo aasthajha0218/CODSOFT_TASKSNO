@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buddy — Switchboard Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12181A;
+    --panel: #1B2323;
+    --panel-raised: #212B2A;
+    --line: #2C3634;
+    --paper: #EDE7D9;
+    --ink: #E7E2D3;
+    --muted: #8D958E;
+    --amber: #E8A33D;
+    --cyan: #5FD4C4;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 24px;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(232,163,61,0.05), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(95,212,196,0.05), transparent 40%),
+      var(--bg);
+    min-height: 100%;
+  }
+
+  .console{
+    width: 100%;
+    max-width: 460px;
+    height: 680px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6);
+  }
+
+  /* ---------- Header / nameplate ---------- */
+  .nameplate{
+    padding: 18px 20px 14px;
+    background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .brand{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: 0.01em;
+    color: var(--paper);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .brand-dot{
+    width:8px; height:8px; border-radius:50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px 1px var(--amber);
+    flex-shrink:0;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .brand-dot{ animation: pulse 2.4s ease-in-out infinite; }
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.4; }
+  }
+
+  .tagline{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-top: 4px;
+  }
+
+  .legend{
+    display:flex;
+    gap: 14px;
+    margin-top: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+  .legend-item{ display:flex; align-items:center; gap:5px; }
+  .legend-dot{ width:6px; height:6px; border-radius:50%; }
+  .legend-dot.rule{ background: var(--amber); }
+  .legend-dot.fallback{ background: var(--cyan); }
+
+  /* ---------- Messages ---------- */
+  .messages{
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px;
+    display:flex;
+    flex-direction:column;
+    gap: 14px;
+  }
+  .messages::-webkit-scrollbar{ width: 8px; }
+  .messages::-webkit-scrollbar-thumb{ background: var(--line); border-radius: 4px; }
+
+  .msg-block{
+    display:flex;
+    flex-direction:column;
+    max-width: 82%;
+  }
+  .msg-block.user{ align-self:flex-end; align-items:flex-end; }
+  .msg-block.bot{ align-self:flex-start; align-items:flex-start; }
+
+  .bubble{
+    padding: 10px 13px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .msg-block.user .bubble{
+    background: var(--paper);
+    color: #1A1A17;
+    border-bottom-right-radius: 3px;
+  }
+  .msg-block.bot .bubble{
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-bottom-left-radius: 3px;
+  }
+
+  .route-tag{
+    margin-top: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    display:flex;
+    align-items:center;
+    gap: 5px;
+    color: var(--muted);
+    padding-left: 2px;
+  }
+  .route-tag .dot{ width:6px; height:6px; border-radius:50%; }
+  .route-tag.rule .dot{ background: var(--amber); box-shadow: 0 0 5px var(--amber); }
+  .route-tag.rule{ color: var(--amber); }
+  .route-tag.fallback .dot{ background: var(--cyan); box-shadow: 0 0 5px var(--cyan); }
+  .route-tag.fallback{ color: var(--cyan); }
+
+  /* ---------- Typing indicator ---------- */
+  .typing{
+    display:flex;
+    gap: 4px;
+    padding: 12px 13px;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    border-bottom-left-radius: 3px;
+    width: fit-content;
+  }
+  .typing span{
+    width:6px; height:6px; border-radius:50%;
+    background: var(--muted);
+    display:block;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .typing span{ animation: bounce 1.2s infinite ease-in-out; }
+    .typing span:nth-child(2){ animation-delay: 0.15s; }
+    .typing span:nth-child(3){ animation-delay: 0.3s; }
+  }
+  @keyframes bounce{
+    0%,60%,100%{ transform: translateY(0); opacity:0.5; }
+    30%{ transform: translateY(-4px); opacity:1; }
+  }
+
+  /* ---------- Input row ---------- */
+  .input-row{
+    display:flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--panel-raised);
+    flex-shrink: 0;
+  }
+
+  .input-row input{
+    flex:1;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 11px 13px;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .input-row input:focus{
+    border-color: var(--amber);
+  }
+  .input-row input::placeholder{ color: var(--muted); }
+
+  .send-btn{
+    background: var(--amber);
+    color: #1A1408;
+    border: none;
+    border-radius: 9px;
+    padding: 0 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  .send-btn:hover{ filter: brightness(1.1); }
+  .send-btn:active{ transform: scale(0.96); }
+  .send-btn:focus-visible, .input-row input:focus-visible{
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  .send-btn:disabled{ opacity: 0.5; cursor:not-allowed; }
+
+  @media (max-width: 480px){
+    body{ padding: 0; }
+    .console{ height: 100vh; max-width: 100%; border-radius:0; border:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="console">
+  <div class="nameplate">
+    <div class="brand"><span class="brand-dot"></span>BUDDY</div>
+    <div class="tagline">RULE-BASED DIALOGUE SYSTEM — PATTERN MATCHING ONLY</div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot rule"></span>RULE MATCH</div>
+      <div class="legend-item"><span class="legend-dot fallback"></span>NO MATCH</div>
+    </div>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="input-row">
+    <input id="input" type="text" placeholder="Type a message…" autocomplete="off" />
+    <button class="send-btn" id="sendBtn">SEND</button>
+  </div>
+</div>
+
+<script>
+  // ============ Rule engine (mirrors the Python version) ============
+  let userName = null;
+
+  const jokes = [
+    "Why did the computer show up at work late? It had a hard drive.",
+    "Why do programmers prefer dark mode? Because light attracts bugs.",
+    "I told a joke about UDP... but I don't know if you got it."
+  ];
+
+  const rules = [
+    { pattern: /\b(hi|hello|hey|yo)\b/, handle: () => `Hello${userName ? ' ' + userName : ''}! How can I help you today?` },
+    { pattern: /\bmy name is (\w+)/, handle: (m) => {
+        userName = m[1][0].toUpperCase() + m[1].slice(1);
+        return `Nice to meet you, ${userName}!`;
+      }
+    },
+    { pattern: /\bwhat(?:'s|s| is) my name\b/, handle: () =>
+        userName ? `Your name is ${userName}.` : "I don't think you've told me your name yet. Try 'My name is ...'."
+    },
+    { pattern: /\b(how are you|how're you)\b/, handle: () => "I'm just a program, but running smoothly! How about you?" },
+    { pattern: /\b(what time|current time)\b/, handle: () => `The current time is ${new Date().toLocaleTimeString()}.` },
+    { pattern: /\b(what(?:'s|s| is) the date|today(?:'s|s)? date)\b/, handle: () => `Today's date is ${new Date().toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' })}.` },
+    { pattern: /\bweather\b/, handle: () => "I can't check live weather right now, but I hope it's nice outside!" },
+    { pattern: /\b(thank you|thanks)\b/, handle: () => "You're welcome!" },
+    { pattern: /\b(bye|goodbye|see you|exit|quit)\b/, handle: () => `Goodbye${userName ? ', ' + userName : ''}! Have a great day.` },
+    { pattern: /\b(joke|funny)\b/, handle: () => jokes[Math.floor(Math.random() * jokes.length)] },
+    { pattern: /\bwho (are|r) you\b/, handle: () => "I'm Buddy — a fully rule-based chatbot. Known patterns get an instant reply; anything else gets one of my predefined fallback responses. No AI involved." },
+    { pattern: /\bwho (made|created|built) you\b/, handle: () => "I was built by Aastha Jha as a simple pattern-matching chatbot demo." },
+    { pattern: /\bhow old are you\b/, handle: () => "I don't have an age — I'm just a script that runs whenever you load this page." },
+    { pattern: /\bwhat can you do\b/, handle: () => "I can greet you, remember your name, tell the time or date, tell a joke, and reply to a handful of other set phrases. Type 'help' for the list." },
+    { pattern: /\b(i love you|love you)\b/, handle: () => "That's sweet of you to say! I'm just lines of code, but I appreciate it." },
+    { pattern: /\b(i('m| am) (sad|upset|unhappy)|feeling down)\b/, handle: () => "Sorry to hear that. I hope things look up soon." },
+    { pattern: /\b(i('m| am) (happy|great|good|excited))\b/, handle: () => "That's great to hear!" },
+    { pattern: /\b(good morning)\b/, handle: () => "Good morning! Hope you have a productive day." },
+    { pattern: /\b(good night|goodnight)\b/, handle: () => "Good night! Sleep well." },
+    { pattern: /\b(good afternoon)\b/, handle: () => "Good afternoon! How's your day going?" },
+    { pattern: /\b(good evening)\b/, handle: () => "Good evening! How can I help?" },
+    { pattern: /\bare you (a )?(human|real|a bot|a robot|an ai)\b/, handle: () => "I'm a computer program, no AI model, just pattern matching against a fixed list of rules." },
+    { pattern: /\b(what(?:'s|s| is) your name)\b/, handle: () => "My name is Buddy." },
+    { pattern: /\b(what(?:'s|s| is) your favorite colou?r)\b/, handle: () => "I'd say orange, it fits my color scheme!" },
+    { pattern: /\byes\b/, handle: () => "Got it — noted as a yes." },
+    { pattern: /\bno\b/, handle: () => "Understood — noted as a no." },
+    { pattern: /\b(ok|okay|alright)\b/, handle: () => "Okay!" },
+    { pattern: /\b(sorry|apologi[sz]e)\b/, handle: () => "No worries at all." },
+    { pattern: /\b(what do you like|what are your hobbies)\b/, handle: () => "I like matching patterns—it's pretty much my whole personality." },
+    { pattern: /\b(where (do you live|are you from))\b/, handle: () => "I live right here in this browser tab." },
+    { pattern: /\btell me (a fact|something interesting)\b/, handle: () => "Here's a fact: this whole conversation runs locally in your browser: no server, no AI, just JavaScript." },
+    { pattern: /\bcan you (sing|dance)\b/, handle: () => "I'd rather not — my singing is just as scripted as everything else I say, and it's not pretty." },
+    { pattern: /\b(?:add|sum of)\s+(-?\d+(?:\.\d+)?)\s*(?:and|&|\+)\s*(-?\d+(?:\.\d+)?)/,
+      handle: (m) => {
+        const a = parseFloat(m[1]), b = parseFloat(m[2]);
+        return `${a} + ${b} = ${Math.round((a + b) * 1e6) / 1e6}`;
+      }
+    },
+    { pattern: /\bsubtract\s+(-?\d+(?:\.\d+)?)\s+from\s+(-?\d+(?:\.\d+)?)/,
+      handle: (m) => {
+        const a = parseFloat(m[1]), b = parseFloat(m[2]);
+        return `${b} - ${a} = ${Math.round((b - a) * 1e6) / 1e6}`;
+      }
+    },
+    { pattern: /\bmultiply\s+(-?\d+(?:\.\d+)?)\s*(?:and|by|&|\*)\s*(-?\d+(?:\.\d+)?)/,
+      handle: (m) => {
+        const a = parseFloat(m[1]), b = parseFloat(m[2]);
+        return `${a} × ${b} = ${Math.round((a * b) * 1e6) / 1e6}`;
+      }
+    },
+    { pattern: /\bdivide\s+(-?\d+(?:\.\d+)?)\s+by\s+(-?\d+(?:\.\d+)?)/,
+      handle: (m) => {
+        const a = parseFloat(m[1]), b = parseFloat(m[2]);
+        if (b === 0) return "I can't divide by zero.";
+        return `${a} ÷ ${b} = ${Math.round((a / b) * 1e6) / 1e6}`;
+      }
+    },
+    { pattern: /(-?\d+(?:\.\d+)?)\s*(\+|-|\*|x|\/|plus|minus|times|multiplied by|divided by)\s*(-?\d+(?:\.\d+)?)/,
+      handle: (m) => {
+        const a = parseFloat(m[1]);
+        const b = parseFloat(m[3]);
+        const op = m[2];
+        let result, symbol;
+        if (op === '+' || op === 'plus'){ result = a + b; symbol = '+'; }
+        else if (op === '-' || op === 'minus'){ result = a - b; symbol = '-'; }
+        else if (op === '*' || op === 'x' || op === 'times' || op === 'multiplied by'){ result = a * b; symbol = '×'; }
+        else if (op === '/' || op === 'divided by'){
+          if (b === 0) return "I can't divide by zero.";
+          result = a / b; symbol = '÷';
+        }
+        result = Math.round(result * 1e6) / 1e6;
+        return `${a} ${symbol} ${b} = ${result}`;
+      }
+    },
+    { pattern: /\b(i('m| am) bored)\b/, handle: () => "Try asking me for a joke, or type 'help' to see what else I can do." },
+    { pattern: /\b(what should i do today)\b/, handle: () => "Maybe try something new, take a walk, or just ask me for a joke to lighten the mood!" },
+    { pattern: /\bhelp\b/, handle: () => `Here's everything I can respond to:
+• hello / hi / hey / yo
+• my name is ...
+• what's my name
+• how are you
+• what time is it
+• what's the date / today's date
+• weather
+• thank you / thanks
+• bye / goodbye / see you / exit / quit
+• tell me a joke / something funny
+• who are you
+• who made/created/built you
+• how old are you
+• what can you do
+• math, e.g. "5 + 3", "add 56 & 94", "subtract 4 from 10", "multiply 6 and 7", "divide 20 by 4"
+• I love you
+• I'm sad / happy / bored
+• good morning / afternoon / evening / night
+• are you human / real / a bot / an AI
+• what's your name
+• what's your favorite color
+• yes / no
+• ok / okay / alright
+• sorry
+• what do you like / your hobbies
+• where do you live / where are you from
+• tell me a fact / something interesting
+• can you sing / dance
+• what should I do today
+Anything outside this list gets a generic fallback reply.` }
+  ];
+
+  function matchRule(text){
+    const clean = text.trim().toLowerCase().replace(/[^\w\s'.+\-*/&]/g, '');
+    for (const rule of rules){
+      const m = clean.match(rule.pattern);
+      if (m) return rule.handle(m);
+    }
+    return null;
+  }
+
+  // ============ Predefined fallback (no AI, no network calls) ============
+  const fallbackResponses = [
+    "I'm not sure I understand. Could you rephrase that?",
+    "Hmm, I don't have a rule for that yet. Try asking something else!",
+    "Sorry, I didn't quite get that. Type 'help' to see what I can do."
+  ];
+
+  function getFallback(){
+    return fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
+  }
+
+  // ============ UI wiring ============
+  const messagesEl = document.getElementById('messages');
+  const inputEl = document.getElementById('input');
+  const sendBtn = document.getElementById('sendBtn');
+
+  function addMessage(role, text, route){
+    const block = document.createElement('div');
+    block.className = 'msg-block ' + role;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    block.appendChild(bubble);
+
+    if (role === 'bot' && route){
+      const tag = document.createElement('div');
+      tag.className = 'route-tag ' + route;
+      tag.innerHTML = `<span class="dot"></span>${route === 'rule' ? 'RULE MATCH' : 'NO MATCH'}`;
+      block.appendChild(tag);
+    }
+
+    messagesEl.appendChild(block);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return block;
+  }
+
+  function addTyping(){
+    const block = document.createElement('div');
+    block.className = 'msg-block bot';
+    block.id = 'typingBlock';
+    const typing = document.createElement('div');
+    typing.className = 'typing';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    block.appendChild(typing);
+    messagesEl.appendChild(block);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function removeTyping(){
+    const el = document.getElementById('typingBlock');
+    if (el) el.remove();
+  }
+
+  async function handleSend(){
+    const text = inputEl.value.trim();
+    if (!text) return;
+    inputEl.value = '';
+    sendBtn.disabled = true;
+
+    addMessage('user', text);
+
+    const ruleReply = matchRule(text);
+    if (ruleReply !== null){
+      await new Promise(r => setTimeout(r, 250));
+      addMessage('bot', ruleReply, 'rule');
+    } else {
+      addTyping();
+      await new Promise(r => setTimeout(r, 400));
+      const fallbackReply = getFallback();
+      removeTyping();
+      addMessage('bot', fallbackReply, 'fallback');
+    }
+
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+
+  sendBtn.addEventListener('click', handleSend);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSend();
+  });
+
+  // Greeting on load
+  addMessage('bot', "Hi! I'm Buddy — a fully rule-based chatbot, no AI involved. Known phrases (like 'hello' or 'joke') get an instant rule match; everything else gets one of my predefined fallback replies. Type 'help' to see examples.", 'rule');
+</script>
+
+</body>
+</html>
